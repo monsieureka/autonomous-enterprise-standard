@@ -33,7 +33,7 @@ A domain that has not been audited exits with code `1` and a link to the free au
 
 ## AI agent integration (official MCP server)
 
-Three lines are enough to give Claude Desktop, Cursor or any MCP client the verifier as tools (`verify_domain_proof`, `get_transparency_log`, `get_causal_geo_benchmark`):
+Three lines are enough to give Claude Desktop, Cursor or any MCP client the verifier as tools (`verify_domain_proof`, `get_transparency_log`, `get_causal_geo_benchmark`, and the offline `verify_pre_transaction`):
 
 ```bash
 claude mcp add proof-verify -- npx -y -p proof-verify proof-mcp
@@ -182,6 +182,16 @@ An envelope may carry `countersignatures[]` next to `signature`: independent Ed2
 - Normative text: <https://www.proofxray.com/proof-vc/specification/serialization-v2.1.md>
 - Reference code: `lib/countersign.js` (Node, `evaluateTrustPolicy`) and `bin/proof-verify.py` (`evaluate_trust_policy`), zero dependencies
 - Shared test vectors (18 cases, test-only keys): `test/vectors/countersignatures-v2.1.json`, mirrored at <https://www.proofxray.com/proof-vc/vectors/countersignatures-v2.1.json>; regenerate with `node scripts/build-countersignature-vectors.js`
+
+### commerce-quote/1 (pre-transactional "Zero Prose" quote) and `verify_pre_transaction`
+
+Before an AI agent pays, it can verify the merchant quote **offline**. A `commerce-quote/1` envelope has no free text at all: closed enums, integer minor-unit amounts (`priceMinorUnits > 0`), ISO 4217 `currency`, ISO 3166-1 `country`, ISO-8601 instants with `validUntil - issuedAt <= 24 h`, and short strict technical labels (`^[A-Za-z0-9À-ÿ .,+%()/-]{1,64}$`), so a quote can never carry an instruction aimed at the agent. The Ed25519 signature covers `UTF-8("proof-commerce-v1\n" + digest)` (digest = SHA-256 of the RFC 8785 JCS payload); the context differs from the PROOF-VC (`proof-vc-v2`) and receipt (`proof-clearing-v1`) contexts, so signatures cannot be moved between purposes.
+
+- MCP tool `verify_pre_transaction` returns `{ allowTransaction, verdict, reason, quoteDigest, paymentBindings }` (fails closed; no network). Trust is the pinned PROOF key, or the issuer keys of a local Trust Policy passed as `trustPolicy`.
+- `buildPaymentBinding` / `build_payment_binding` produce the identifiers that couple a payment to the quote digest: `x402Header` (`X-Proof-Quote-Digest: <digest>`), `stripeAcpMetadata` (`proof_quote_digest`, `proof_quote_valid_until`) and `googleAp2Evidence` (`{ type: "proof-commerce-v1", digest }`). This is a coupling by digest only: it is **not** an official Stripe ACP, Google AP2 or x402 integration and implies no certification by them.
+- Reference code: `lib/commerce-quote.js` (Node) and `verify_commerce_quote` in `bin/proof-verify.py` (Python), zero dependencies.
+- Shared vectors (48 cases, test-only keys): `test/vectors/commerce-quote-v1.json`, mirrored at <https://www.proofxray.com/proof-vc/vectors/commerce-quote-v1.json>; regenerate with `node scripts/build-commerce-quote-vectors.js`.
+- CLI: `proof-verify <domain> --trust-policy policy.json` also requires the certificate to satisfy a local Trust Policy (exit 1 otherwise).
 
 ## 5. Published Reference Works by Arthur Mellin
 

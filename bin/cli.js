@@ -8,11 +8,13 @@
  */
 
 const lib = require('../lib/verify');
+const countersign = require('../lib/countersign');
 
 const argv = process.argv.slice(2);
 const jwksUrl = lib.resolveJwksUrl(argv);
+const trustPolicyPath = countersign.resolveTrustPolicyPath(argv);
 const flagValueIdx = new Set();
-argv.forEach((a, i) => { if (a === '--jwks-url') flagValueIdx.add(i + 1); });
+argv.forEach((a, i) => { if (a === '--jwks-url' || a === '--trust-policy') flagValueIdx.add(i + 1); });
 const domainArg = argv.find((a, i) => !a.startsWith('-') && !flagValueIdx.has(i));
 
 const HELP = `
@@ -20,12 +22,15 @@ const HELP = `
 Author: Arthur Mellin / PROOF X-Ray (https://www.proofxray.com)
 
 \x1b[1mUsage:\x1b[0m
-  proof-verify <domain> [--jwks-url <url>]
-  node bin/cli.js <domain> [--jwks-url <url>]
+  proof-verify <domain> [--jwks-url <url>] [--trust-policy <policy.json>]
+  node bin/cli.js <domain> [--jwks-url <url>] [--trust-policy <policy.json>]
 
 \x1b[1mOptions:\x1b[0m
   --jwks-url <url>   INSECURE opt-in (key rotation only): look up a key id that is not in the pinned list
                      in this JWKS (env: PROOF_JWKS_URL). Prints an "UNPINNED KEY" warning.
+  --trust-policy <f> Offline PROOF-VC v2.1 Trust Policy (proof-trust-policy/1, JSON file). After the pinned-key check,
+                     the certificate must also satisfy the policy (trusted issuer, required countersignatures); otherwise
+                     exit 1. The policy is read locally: no key is read from the certificate or fetched for it.
   PROOF_MIN_SCORE    Minimum score to be reported CERTIFIED (default 80).
 
 Exit code 0 only if the certificate carries a valid Ed25519 signature (pinned key), is not expired, is
@@ -43,6 +48,20 @@ if (!domainArg) {
 if (jwksUrl === '') {
   console.error('\x1b[31mError: --jwks-url requires a URL\x1b[0m');
   process.exit(2);
+}
+
+let trustPolicy = null;
+if (trustPolicyPath !== null) {
+  if (trustPolicyPath === '') {
+    console.error('\x1b[31mError: --trust-policy requires a file path\x1b[0m');
+    process.exit(2);
+  }
+  const loaded = countersign.loadTrustPolicyFile(trustPolicyPath);
+  if (!loaded.valid) {
+    console.error(`\x1b[31mError: invalid Trust Policy (${loaded.reason})\x1b[0m`);
+    process.exit(2);
+  }
+  trustPolicy = loaded.policy;
 }
 
 const cleanDomain = domainArg
@@ -151,7 +170,16 @@ async function runAudit() {
   console.log(`  • Public Cert    : ${cert.certificateUrl}`);
   console.log(`  • Live Badge     : ${cert.badgeUrl}\n`);
 
-  process.exit(result.ok ? 0 : 1);
+  let policyOk = true;
+  if (trustPolicy) {
+    const verdict = countersign.evaluateTrustPolicy(cert.attestation, trustPolicy);
+    policyOk = verdict.policy === 'COMPLIANT';
+    const colour = policyOk ? '\x1b[32m' : '\x1b[31m';
+    console.log(`  • Trust Policy   : ${colour}${verdict.policy}\x1b[0m (${verdict.reason}; ${verdict.countersignatures.distinctValid} valid countersignature(s))`);
+    if (!policyOk) console.log('\x1b[1m\x1b[31mFAIL: certificate does not satisfy the local Trust Policy\x1b[0m\n');
+  }
+
+  process.exit(result.ok && policyOk ? 0 : 1);
 }
 
 runAudit().catch((e) => {
