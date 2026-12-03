@@ -9,6 +9,7 @@
 
 const readline = require('node:readline');
 const lib = require('../lib/verify');
+const commerce = require('../lib/commerce-quote');
 
 const PROTOCOL_VERSION = '2024-11-05';
 const SERVER_INFO = { name: 'proof-xray-mcp', version: lib.VERSION };
@@ -61,6 +62,23 @@ const TOOLS = [
       properties: {
         domain: { type: 'string', description: 'Optional domain to inspect inside the signed Merkle snapshot' },
       },
+    },
+  },
+  {
+    name: 'verify_pre_transaction',
+    description:
+      'Verify a commerce-quote/1 ("Zero Prose") quote OFFLINE before paying: strict conformity (no free text, closed enums, integer minor units, ISO currency/country, validity <= 24 h), Ed25519 signature (context proof-commerce-v1) against the pinned PROOF key or an offline Trust Policy, freshness, expected issuer/SKU, allowed currencies and your budget. Fails closed. allowTransaction is true only for verdict ALLOW; then paymentBindings carries the quote digest to attach to your payment (x402 header, Stripe ACP metadata, Google AP2 evidence). No network call, no certification by those payment networks is implied.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        quote: { type: 'object', description: 'The commerce-quote/1 envelope: { format, payload, digest, signature }.' },
+        maxAmountMinorUnits: { type: 'integer', minimum: 1, description: 'Your budget ceiling, in minor units (cents). The quote is denied above it.' },
+        allowedCurrencies: { type: 'array', items: { type: 'string' }, description: 'Optional ISO 4217 codes you accept (e.g. ["EUR"]).' },
+        expectedSku: { type: 'string', description: 'Optional SKU you intend to buy.' },
+        expectedIssuer: { type: 'string', description: 'Optional merchant domain you intend to pay (e.g. proofxray.com).' },
+        trustPolicy: { type: 'object', description: 'Optional offline Trust Policy (proof-trust-policy/1): its active issuer keys are trusted instead of the pinned PROOF key.' },
+      },
+      required: ['quote', 'maxAmountMinorUnits'],
     },
   },
   {
@@ -186,6 +204,40 @@ async function handleToolCall(name, args = {}) {
         signedTreeHead: { valid: true, kid: sth.kid, keySource: sth.keySource },
         ...(KEY_WARNINGS.length ? { warnings: KEY_WARNINGS } : {}),
         ...(filter ? { lookupDomain: filter, entry } : { sampleDomains: (log.entries || []).slice(0, 10).map((e) => ({ domain: e.domain, score: e.score })) }),
+      },
+    };
+  }
+
+  if (name === 'verify_pre_transaction') {
+    let quote = args.quote;
+    if (typeof quote === 'string') {
+      try { quote = JSON.parse(quote); } catch { quote = null; }
+    }
+    let keys = lib.PINNED_KEYS;
+    let keySource = 'pinned';
+    if (args.trustPolicy !== undefined) {
+      const fromPolicy = commerce.keysFromTrustPolicy(args.trustPolicy);
+      keySource = 'trust-policy';
+      keys = fromPolicy.valid ? fromPolicy.keys : [];
+    }
+    const r = commerce.verifyCommerceQuote(quote, {
+      keys,
+      maxAmountMinorUnits: args.maxAmountMinorUnits,
+      allowedCurrencies: args.allowedCurrencies,
+      expectedSku: args.expectedSku,
+      expectedIssuer: args.expectedIssuer,
+    });
+    return {
+      isError: false,
+      data: {
+        allowTransaction: r.verdict === 'ALLOW',
+        verdict: r.verdict,
+        reason: r.reason,
+        quoteDigest: r.quoteDigest,
+        ...(r.verdict === 'ALLOW' ? { verifiedTotalMinorUnits: r.verifiedTotalMinorUnits, currency: r.currency } : {}),
+        paymentBindings: r.paymentBindings,
+        keySource,
+        offline: true,
       },
     };
   }

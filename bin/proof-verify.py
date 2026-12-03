@@ -53,10 +53,12 @@ def print_help():
     print(
         "\nPROOF X-Ray — Autonomous Enterprise Standard CLI Verifier (EAI v1.0 / PROOF-VC v2)\n"
         "Usage:\n"
-        "  python3 bin/proof-verify.py <domain> [--jwks-url <url>]\n\n"
+        "  python3 bin/proof-verify.py <domain> [--jwks-url <url>] [--trust-policy <policy.json>]\n\n"
         "Options:\n"
         "  --jwks-url <url>  INSECURE opt-in (key rotation only): look up a key id that is not in the pinned\n"
         "                    list in this JWKS (env: PROOF_JWKS_URL). Prints an UNPINNED KEY warning.\n"
+        "  --trust-policy <f> Offline PROOF-VC v2.1 Trust Policy (proof-trust-policy/1, JSON file). After the pinned-key\n"
+        "                    check the certificate must also satisfy the policy, otherwise exit 1. Read locally only.\n"
         "  PROOF_MIN_SCORE   Minimum score to be reported CERTIFIED (default 80).\n\n"
         "Examples:\n"
         "  python3 bin/proof-verify.py proofxray.com\n"
@@ -706,33 +708,251 @@ def evaluate_trust_policy(envelope, policy_doc, now=None, force_pure=False):
         return verdict(reason=f"error: {e}")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# commerce-quote/1 ("Zero Prose" pre-transactional quote). Twin of lib/commerce-quote.js; shared vectors:
+# test/vectors/commerce-quote-v1.json. Pure, offline, fail closed. Normative text:
+# https://www.proofxray.com/proof-vc/specification/commerce-quote-v1.md
+# Not a Stripe ACP / Google AP2 / x402 implementation: payment bindings only couple a payment to the quote digest.
+# ---------------------------------------------------------------------------------------------------------------------
+COMMERCE_QUOTE_FORMAT = "commerce-quote/1"
+COMMERCE_SIGNATURE_CONTEXT = "proof-commerce-v1"
+COMMERCE_MAX_VALIDITY_MS = 24 * 60 * 60 * 1000
+COMMERCE_CLOCK_SKEW_MS = 60 * 1000
+COMMERCE_MAX_AMOUNT = 10 ** 12
+COMMERCE_BILLINGS = ("one_time", "monthly", "yearly")
+COMMERCE_LABEL_RE = re.compile("[A-Za-z0-9À-ÿ .,+%()/-]{1,64}")
+COMMERCE_ISO_SECONDS_UTC = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
+COMMERCE_ENVELOPE_KEYS = ("format", "payload", "digest", "signature")
+COMMERCE_PAYLOAD_KEYS = ("format", "issuer", "sku", "label", "priceMinorUnits", "currency", "country", "billing", "issuedAt", "validUntil")
+COMMERCE_SIGNATURE_KEYS = ("alg", "kid", "value")
+COMMERCE_CURRENCIES = (
+    "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN", "BAM", "BBD", "BDT", "BGN",
+    "BHD", "BIF", "BMD", "BND", "BOB", "BRL", "BSD", "BTN", "BWP", "BYN", "BZD", "CAD", "CDF", "CHF",
+    "CLP", "CNY", "COP", "CRC", "CUP", "CVE", "CZK", "DJF", "DKK", "DOP", "DZD", "EGP", "ERN", "ETB",
+    "EUR", "FJD", "FKP", "GBP", "GEL", "GHS", "GIP", "GMD", "GNF", "GTQ", "GYD", "HKD", "HNL", "HTG",
+    "HUF", "IDR", "ILS", "INR", "IQD", "IRR", "ISK", "JMD", "JOD", "JPY", "KES", "KGS", "KHR", "KMF",
+    "KPW", "KRW", "KWD", "KYD", "KZT", "LAK", "LBP", "LKR", "LRD", "LSL", "LYD", "MAD", "MDL", "MGA",
+    "MKD", "MMK", "MNT", "MOP", "MRU", "MUR", "MVR", "MWK", "MXN", "MYR", "MZN", "NAD", "NGN", "NIO",
+    "NOK", "NPR", "NZD", "OMR", "PAB", "PEN", "PGK", "PHP", "PKR", "PLN", "PYG", "QAR", "RON", "RSD",
+    "RUB", "RWF", "SAR", "SBD", "SCR", "SDG", "SEK", "SGD", "SHP", "SLE", "SOS", "SRD", "SSP", "STN",
+    "SVC", "SYP", "SZL", "THB", "TJS", "TMT", "TND", "TOP", "TRY", "TTD", "TWD", "TZS", "UAH", "UGX",
+    "USD", "UYU", "UZS", "VES", "VND", "VUV", "WST", "XAF", "XCD", "XOF", "XPF", "YER", "ZAR", "ZMW",
+    "ZWL",
+)
+COMMERCE_COUNTRIES = (
+    "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW",
+    "AX", "AZ", "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN",
+    "BO", "BQ", "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG",
+    "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR", "CU", "CV", "CW", "CX", "CY", "CZ",
+    "DE", "DJ", "DK", "DM", "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI",
+    "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG", "GH", "GI", "GL",
+    "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR",
+    "HT", "HU", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT", "JE", "JM",
+    "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KP", "KR", "KW", "KY", "KZ", "LA",
+    "LB", "LC", "LI", "LK", "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME",
+    "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU",
+    "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP",
+    "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM", "PN", "PR",
+    "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB", "SC", "SD",
+    "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+    "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO",
+    "TR", "TT", "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE",
+    "VG", "VI", "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW",
+)
+
+
+def _is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _label_ok(v):
+    return isinstance(v, str) and COMMERCE_LABEL_RE.fullmatch(v) is not None
+
+
+def _iso_seconds_to_ms(s):
+    """Strict YYYY-MM-DDTHH:MM:SSZ to epoch ms, or None (calendar-invalid dates are rejected by strptime)."""
+    if not isinstance(s, str) or not COMMERCE_ISO_SECONDS_UTC.fullmatch(s):
+        return None
+    try:
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000
+    except ValueError:
+        return None
+
+
+def commerce_quote_message(digest):
+    return f"{COMMERCE_SIGNATURE_CONTEXT}\n{digest}".encode("utf-8")
+
+
+def build_payment_binding(envelope):
+    """Identifiers to attach to a payment flow so that the payment is coupled to this exact quote digest."""
+    digest = envelope["digest"]
+    return {
+        "x402Header": f"X-Proof-Quote-Digest: {digest}",
+        "stripeAcpMetadata": {"proof_quote_digest": digest, "proof_quote_valid_until": envelope["payload"]["validUntil"]},
+        "googleAp2Evidence": {"type": COMMERCE_SIGNATURE_CONTEXT, "digest": digest},
+    }
+
+
+def keys_from_trust_policy(policy_doc, now=None):
+    """Issuer keys an offline Trust Policy trusts right now. Returns (True, keys) or (False, reason)."""
+    ok, parsed = parse_trust_policy(policy_doc)
+    if not ok:
+        return False, parsed
+    now_ms = (now or datetime.now(timezone.utc)).timestamp() * 1000
+    allowed = parsed["requirements"].get("allowedIssuerKids")
+    return True, [
+        {"kid": k["kid"], "x": k["x"]}
+        for k in parsed["keys"]
+        if "issuer" in k["roles"] and _key_active(k, now_ms) and (allowed is None or k["kid"] in allowed)
+    ]
+
+
+def _commerce_payload_problem(p):
+    if not isinstance(p, dict):
+        return "invalid_payload"
+    if p.get("format") != COMMERCE_QUOTE_FORMAT:
+        return "unsupported_format"
+    if any(k not in COMMERCE_PAYLOAD_KEYS for k in p):
+        return "unknown_field"
+    if any(k not in p for k in COMMERCE_PAYLOAD_KEYS):
+        return "invalid_payload"
+    if not isinstance(p["issuer"], str) or not DOMAIN_RE.fullmatch(p["issuer"]) or len(p["issuer"]) > 253:
+        return "invalid_issuer"
+    if not _label_ok(p["sku"]) or not _label_ok(p["label"]):
+        return "invalid_label"
+    amount = p["priceMinorUnits"]
+    if not _is_int(amount) or amount <= 0 or amount > COMMERCE_MAX_AMOUNT:
+        return "invalid_amount"
+    if not isinstance(p["currency"], str) or p["currency"] not in COMMERCE_CURRENCIES:
+        return "invalid_currency"
+    if not isinstance(p["country"], str) or p["country"] not in COMMERCE_COUNTRIES:
+        return "invalid_country"
+    if not isinstance(p["billing"], str) or p["billing"] not in COMMERCE_BILLINGS:
+        return "invalid_billing"
+    start, end = _iso_seconds_to_ms(p["issuedAt"]), _iso_seconds_to_ms(p["validUntil"])
+    if start is None or end is None or end <= start:
+        return "invalid_timestamp"
+    if end - start > COMMERCE_MAX_VALIDITY_MS:
+        return "validity_too_long"
+    return None
+
+
+def verify_commerce_quote(envelope, keys=None, now=None, max_amount_minor_units=None, allowed_currencies=None,
+                          expected_sku=None, expected_issuer=None, force_pure=False):
+    """Verify a commerce-quote/1 envelope before paying. Pure, offline, never raises.
+    Returns {verdict, reason, quoteDigest, verifiedTotalMinorUnits, currency, paymentBindings} (same as the Node twin)."""
+
+    def deny(reason, **extra):
+        out = {"verdict": "DENY", "reason": reason, "quoteDigest": None, "verifiedTotalMinorUnits": None,
+               "currency": None, "paymentBindings": None}
+        out.update(extra)
+        return out
+
+    try:
+        now_ms = (now or datetime.now(timezone.utc)).timestamp() * 1000
+        keys = PINNED_KEYS if keys is None else keys
+        if max_amount_minor_units is not None and (not _is_int(max_amount_minor_units) or max_amount_minor_units <= 0):
+            return deny("invalid_policy_input")
+        if allowed_currencies is not None and (not isinstance(allowed_currencies, list) or not allowed_currencies
+                                               or not all(isinstance(c, str) and c in COMMERCE_CURRENCIES for c in allowed_currencies)):
+            return deny("invalid_policy_input")
+        if expected_sku is not None and not _label_ok(expected_sku):
+            return deny("invalid_policy_input")
+        if expected_issuer is not None and (not isinstance(expected_issuer, str) or not DOMAIN_RE.fullmatch(expected_issuer)):
+            return deny("invalid_policy_input")
+
+        if not isinstance(envelope, dict):
+            return deny("invalid_envelope")
+        if envelope.get("format") != COMMERCE_QUOTE_FORMAT:
+            return deny("unsupported_format")
+        if any(k not in COMMERCE_ENVELOPE_KEYS for k in envelope):
+            return deny("unknown_field")
+        problem = _commerce_payload_problem(envelope.get("payload"))
+        if problem:
+            return deny(problem)
+        p = envelope["payload"]
+        digest = envelope.get("digest")
+        if not isinstance(digest, str) or digest != hashlib.sha256(canonical_json(p).encode("utf-8")).hexdigest():
+            return deny("digest_mismatch")
+
+        sig = envelope.get("signature")
+        if not isinstance(sig, dict) or sig.get("alg") != "Ed25519" or not isinstance(sig.get("kid"), str) \
+                or not sig["kid"] or not isinstance(sig.get("value"), str):
+            return deny("invalid_signature")
+        if any(k not in COMMERCE_SIGNATURE_KEYS for k in sig):
+            return deny("unknown_field")
+        key = next((k for k in keys if isinstance(k, dict) and k.get("kid") == sig["kid"]), None)
+        if key is None:
+            return deny("unknown_issuer_key")
+        if not _verify_ed25519(key.get("x"), commerce_quote_message(digest), sig["value"], force_pure):
+            return deny("invalid_signature")
+
+        known = {"quoteDigest": digest, "verifiedTotalMinorUnits": p["priceMinorUnits"], "currency": p["currency"]}
+        if now_ms > _iso_seconds_to_ms(p["validUntil"]):
+            return deny("expired", **known)
+        if now_ms < _iso_seconds_to_ms(p["issuedAt"]) - COMMERCE_CLOCK_SKEW_MS:
+            return deny("not_yet_valid", **known)
+        if expected_issuer is not None and p["issuer"] != expected_issuer:
+            return deny("issuer_mismatch", **known)
+        if expected_sku is not None and p["sku"] != expected_sku:
+            return deny("sku_mismatch", **known)
+        if allowed_currencies is not None and p["currency"] not in allowed_currencies:
+            return deny("currency_not_allowed", **known)
+        if max_amount_minor_units is not None and p["priceMinorUnits"] > max_amount_minor_units:
+            return deny("amount_exceeds_budget", **known)
+        return {"verdict": "ALLOW", "reason": "ok", **known, "paymentBindings": build_payment_binding(envelope)}
+    except Exception:  # fail closed
+        return deny("error")
+
+
 def parse_args(argv):
-    """Returns (domain_arg, jwks_url_or_None, error_or_None). Unknown flags are errors."""
+    """Returns (domain_arg, jwks_url_or_None, error_or_None, trust_policy_path_or_None). Unknown flags are ignored."""
     jwks_url = os.environ.get("PROOF_JWKS_URL") or None
+    trust_policy = None
     domain = None
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--jwks-url":
             if i + 1 >= len(argv):
-                return None, None, "--jwks-url requires a URL"
+                return None, None, "--jwks-url requires a URL", None
             jwks_url = argv[i + 1]
             i += 1
-        elif a.startswith("--jwks-url="):
-            jwks_url = a.split("=", 1)[1]
-        elif a.startswith("-"):
-            return None, None, f"unknown option {a}"
+        elif a == "--trust-policy":
+            if i + 1 >= len(argv):
+                return None, None, "--trust-policy requires a file path", None
+            trust_policy = argv[i + 1]
+            i += 1
+        elif a.startswith("--trust-policy="):
+            trust_policy = a[len("--trust-policy="):]
+            if not trust_policy:
+                return None, None, "--trust-policy requires a file path", None
         elif domain is None:
             domain = a
         i += 1
-    return domain, jwks_url, None
+    return domain, jwks_url, None, trust_policy
+
+
+def load_trust_policy_file(path):
+    """Read and validate a local Trust Policy file. Returns (True, policy) or (False, reason)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            doc = json.load(fh)
+    except (OSError, ValueError):
+        return False, "unreadable_policy_file"
+    return parse_trust_policy(doc)
 
 
 def main():
     argv = sys.argv[1:]
     if not argv or "-h" in argv or "--help" in argv:
         print_help()
-    domain_arg, jwks_url, err = parse_args(argv)
+    domain_arg, jwks_url, err, trust_policy_path = parse_args(argv)
+    trust_policy = None
+    if not err and trust_policy_path is not None:
+        loaded, trust_policy = load_trust_policy_file(trust_policy_path)
+        if not loaded:
+            err = f"invalid Trust Policy ({trust_policy})"
     if err or not domain_arg:
         print(f"Error: {err or 'missing domain'}", file=sys.stderr)
         write_github_outputs("INVALID", "", False)
@@ -841,7 +1061,15 @@ def main():
         print(f"  • Ed25519        : VALID against UNPINNED KEY (insecure) — key {sig['kid']} fetched from {jwks_url}")
     print(f"  • Public Cert    : {cert.get('certificateUrl')}")
     print(f"  • Live Badge     : {cert.get('badgeUrl')}\n")
-    sys.exit(0 if result["ok"] else 1)
+    policy_ok = True
+    if trust_policy is not None:
+        verdict = evaluate_trust_policy(cert["attestation"], trust_policy)
+        policy_ok = verdict["policy"] == "COMPLIANT"
+        print(f"  • Trust Policy   : {verdict['policy']} ({verdict['reason']}; "
+              f"{verdict['countersignatures']['distinctValid']} valid countersignature(s))")
+        if not policy_ok:
+            print("FAIL: certificate does not satisfy the local Trust Policy\n")
+    sys.exit(0 if result["ok"] and policy_ok else 1)
 
 
 if __name__ == "__main__":
