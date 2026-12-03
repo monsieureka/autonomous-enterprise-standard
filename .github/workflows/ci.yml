@@ -20,6 +20,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Node.js verifier unit tests
-        run: node --test test/verify.test.js
+        run: node --test
       - name: Python verifier unit tests
         run: python3 -m unittest discover -s test -p "test_*.py" -v

@@ -5,14 +5,17 @@
   "mcpName": "io.github.monsieureka/proof-verify",
   "bin": {
     "proof-verify": "bin/cli.js",
+    "proof-init": "bin/proof-init.js",
     "proof-mcp": "mcp/server.js"
   },
   "main": "lib/verify.js",
   "files": [
     "bin/cli.js",
+    "bin/proof-init.js",
     "bin/proof-verify.py",
     "lib/",
     "mcp/",
+    "integrations/",
     "action.yml",
     "schema/",
     "LICENSE",
