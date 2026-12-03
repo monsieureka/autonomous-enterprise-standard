@@ -1,0 +1,1411 @@
+{
+  "format": "proof-vc-countersignature-vectors/1",
+  "spec": "serialization-v2.1.md",
+  "notice": "TEST-ONLY keys: the seeds are public on purpose so that any implementer can regenerate these vectors. Never trust them elsewhere.",
+  "keys": {
+    "vec-issuer-1": {
+      "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+      "testOnlySeedHex": "0101010101010101010101010101010101010101010101010101010101010101"
+    },
+    "vec-auditor-1": {
+      "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+      "testOnlySeedHex": "0202020202020202020202020202020202020202020202020202020202020202"
+    },
+    "vec-notary-1": {
+      "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+      "testOnlySeedHex": "0303030303030303030303030303030303030303030303030303030303030303"
+    },
+    "vec-revoked-1": {
+      "x": "ypOsFwUYcHHWe4PH_w7-gQjo7EUwV113JoeTM9vavnw",
+      "testOnlySeedHex": "0404040404040404040404040404040404040404040404040404040404040404"
+    },
+    "vec-stranger-1": {
+      "x": "bnoc3Smwt4_ROvTFWY_v9O8qlxZuPKby5Pv8zYBQW_E",
+      "testOnlySeedHex": "0505050505050505050505050505050505050505050505050505050505050505"
+    },
+    "vec-issuer-only-1": {
+      "x": "iodf_x6zhFFXes1a_uQFRWVo3XyJ4JCGOgVXvHr0nxc",
+      "testOnlySeedHex": "0606060606060606060606060606060606060606060606060606060606060606"
+    }
+  },
+  "cases": [
+    {
+      "name": "valid_two_countersignatures",
+      "description": "Issuer + auditor + notary; policy requires 2 distinct countersigners.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          },
+          {
+            "alg": "Ed25519",
+            "kid": "vec-notary-1",
+            "value": "BJo9G28MRKqfb0HQEmnLng08slVVeuh8tzJ9VsyHMFCKVk4JTbn8_Qu6EjC9msWdmTrPQ6VQoPiJ_CmCiTApAw"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 2
+        }
+      },
+      "expected": {
+        "verification": "PASS",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "COMPLIANT",
+        "reason": "ok",
+        "countersignatures": {
+          "valid": [
+            "vec-auditor-1",
+            "vec-notary-1"
+          ],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 2
+        }
+      }
+    },
+    {
+      "name": "valid_one_of_one",
+      "description": "One trusted countersignature, policy requires 1.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "PASS",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "COMPLIANT",
+        "reason": "ok",
+        "countersignatures": {
+          "valid": [
+            "vec-auditor-1"
+          ],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 1
+        }
+      }
+    },
+    {
+      "name": "legacy_v2_envelope_min_zero",
+      "description": "A plain v2 envelope (no countersignatures) is compliant under a policy requiring none.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        }
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 0
+        }
+      },
+      "expected": {
+        "verification": "PASS",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "COMPLIANT",
+        "reason": "ok",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "no_countersignature_policy_requires_one",
+      "description": "Valid primary signature, but the policy requires a countersignature.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        }
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "tampered_payload",
+      "description": "Payload modified after signing: digest no longer matches.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 100,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "INVALID",
+        "issuer": "UNKNOWN",
+        "policy": "NON_COMPLIANT",
+        "reason": "digest_mismatch",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "countersignature_with_primary_context",
+      "description": "Auditor signed the PRIMARY context (proof-vc-v2) instead of the countersignature context: rejected (no cross-context replay).",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "uTNfDrPkN4SmyHvEC1rmBWk_qWfIBsF8ifjLdtTCOY-947dGvUBL322gTYTbN5Ey2xN7L7htY3G_6YFhZr5DDQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [
+            {
+              "kid": "vec-auditor-1",
+              "reason": "invalid_signature"
+            }
+          ],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "countersignature_bound_to_other_issuer",
+      "description": "Auditor countersigned the same digest but for another primary kid: cannot be moved onto this envelope.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "e2mq1w2J_cyfr9ZWo-nJr-fz-_ZxUnQJ2GYKNBxxrGsbtE-qRvMF9mQGd9x74l0-XbfsrlZ5tBNi28otZ38sDw"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [
+            {
+              "kid": "vec-auditor-1",
+              "reason": "invalid_signature"
+            }
+          ],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "untrusted_countersigner",
+      "description": "Valid countersignature by a key absent from the Trust Policy: not counted.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-stranger-1",
+            "value": "Osn_c1RWrjORILfUeU4OdoBQl76hN9wbaPqmXEU6qNXjJT8iwH5f0vu_UmHonoKyARxp_JdjHMBbUe8uND9uBQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [
+            "vec-stranger-1"
+          ],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "revoked_countersigner",
+      "description": "Countersigner marked revoked in the policy: not counted.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-revoked-1",
+            "value": "fE3As9oHiLh2TLrTC9HepupM2l3JdXpn-mFQjiFRkC5f637QfbbAONB3NuNIU-Pclf8FgcqwaNq31DL_oBc9Dw"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-revoked-1",
+            "x": "ypOsFwUYcHHWe4PH_w7-gQjo7EUwV113JoeTM9vavnw",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "revoked"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [
+            "vec-revoked-1"
+          ],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "duplicate_kid_counts_once",
+      "description": "The same countersigner twice counts once.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          },
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 2
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [
+            "vec-auditor-1"
+          ],
+          "invalid": [
+            {
+              "kid": "vec-auditor-1",
+              "reason": "duplicate_kid"
+            }
+          ],
+          "untrusted": [],
+          "distinctValid": 1
+        }
+      }
+    },
+    {
+      "name": "self_countersignature",
+      "description": "The issuer countersigning itself never counts.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-issuer-1",
+            "value": "ZNI8lVYqLv0kUSvatokd4aClejdCYljelk3Xt7P8g6EknBh_gkgV2ku6mT4hSJUeJjdaPfVWJyx3BY7slfKrAw"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer",
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [
+            {
+              "kid": "vec-issuer-1",
+              "reason": "self_countersignature"
+            }
+          ],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "required_countersigner_missing",
+      "description": "Policy names the notary as mandatory; only the auditor countersigned.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1,
+          "requiredCountersignerKids": [
+            "vec-notary-1"
+          ]
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "required_countersigner_missing",
+        "countersignatures": {
+          "valid": [
+            "vec-auditor-1"
+          ],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 1
+        }
+      }
+    },
+    {
+      "name": "junk_countersignature_does_not_break",
+      "description": "A garbage entry appended by anyone is reported but never invalidates a compliant envelope (countersignatures are unsigned by the issuer).",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          },
+          {
+            "alg": "Ed25519",
+            "kid": "vec-notary-1",
+            "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "PASS",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "COMPLIANT",
+        "reason": "ok",
+        "countersignatures": {
+          "valid": [
+            "vec-auditor-1"
+          ],
+          "invalid": [
+            {
+              "kid": "vec-notary-1",
+              "reason": "invalid_signature"
+            }
+          ],
+          "untrusted": [],
+          "distinctValid": 1
+        }
+      }
+    },
+    {
+      "name": "untrusted_issuer",
+      "description": "Primary signer is not in the Trust Policy.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-stranger-1",
+          "value": "DIzYweiZ2YYAWlv5jYuNSajkDUhgqOr0yZr5qtR3tS-bzzY2NAZ1SAbhuAxMmoaSmGClsTJ2hffz_14-KoZGBg"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "zue5-ZXeXe46bUXcHdl8sB2zO4pAWyfC0kS5OHjOAHmzzG30Q7jiBEtgFb-UjI1Nnr7dReqJpfAeGoBjYLl6CQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "INVALID",
+        "issuer": "UNKNOWN",
+        "policy": "NON_COMPLIANT",
+        "reason": "unknown_or_untrusted_issuer",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "invalid_primary_signature",
+      "description": "Trusted issuer but the primary signature bytes are wrong.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "AVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "INVALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "invalid_signature",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "countersigner_key_expired",
+      "description": "Countersigner key outside its notAfter window at evaluation time.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active",
+            "notAfter": "2026-12-01T00:00:00.000Z"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [
+            "vec-auditor-1"
+          ],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "countersigner_wrong_role",
+      "description": "A key trusted only as issuer cannot countersign.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-issuer-only-1",
+            "value": "PgHxUPkdXLrjoqtddjZ2ZXByVDxfaxeuiH9NCJjWRdV2swrgnmZwAcZ_RkrpCRv7ufzhaOlJz6jKkT3m5Y_7Bw"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-issuer-only-1",
+            "x": "iodf_x6zhFFXes1a_uQFRWVo3XyJ4JCGOgVXvHr0nxc",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": 1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "VALID",
+        "issuer": "VERIFIED",
+        "policy": "NON_COMPLIANT",
+        "reason": "not_enough_countersignatures",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [
+            "vec-issuer-only-1"
+          ],
+          "distinctValid": 0
+        }
+      }
+    },
+    {
+      "name": "invalid_policy_negative_minimum",
+      "description": "A malformed Trust Policy fails closed.",
+      "now": "2026-12-04T00:00:00.000Z",
+      "envelope": {
+        "protocol": "proof-vc-v2",
+        "payload": {
+          "protocol": "proof-vc-v2",
+          "domain": "example.com",
+          "tier": "snapshot",
+          "score": 92,
+          "certified": true,
+          "auditedAt": "2026-12-03T00:00:00.000Z",
+          "expiresAt": "2027-01-03T00:00:00.000Z"
+        },
+        "digest": "8d133776ddffd611e3cbcf60fa565c3f343b86f4d6f73bd1da7fd9dafe069a86",
+        "signature": {
+          "alg": "Ed25519",
+          "kid": "vec-issuer-1",
+          "value": "nVNwSm5kFEgFJbvsRBkw99KFx-rLJ6Th0cwRkYUt5dihpLJRJOl2SlUF6HQDE0shie4KDgb0Tgebva3KXB_hAw"
+        },
+        "countersignatures": [
+          {
+            "alg": "Ed25519",
+            "kid": "vec-auditor-1",
+            "value": "JZYd6fE5ptDmTSKisd2aeYydAkGkbm6w501Wbme_tzcijhMPzHAhajpQ2jDxxarrKrhhm6fUmsHsYFPXniLyAQ"
+          }
+        ]
+      },
+      "policy": {
+        "protocol": "proof-trust-policy/1",
+        "name": "vector-policy",
+        "keys": [
+          {
+            "kid": "vec-issuer-1",
+            "x": "iojj3XQJ8ZX9UtstPLpdcspnCb8dlBIb83SIAbQPb1w",
+            "roles": [
+              "issuer"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-auditor-1",
+            "x": "gTl3Dqh9F19Wo1Rmw0x-zMuNipG07jeiXfYPW4_Js5Q",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          },
+          {
+            "kid": "vec-notary-1",
+            "x": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+            "roles": [
+              "countersigner"
+            ],
+            "status": "active"
+          }
+        ],
+        "requirements": {
+          "minCountersignatures": -1
+        }
+      },
+      "expected": {
+        "verification": "FAIL",
+        "signature": "INVALID",
+        "issuer": "UNKNOWN",
+        "policy": "NON_COMPLIANT",
+        "reason": "invalid_policy_requirements",
+        "countersignatures": {
+          "valid": [],
+          "invalid": [],
+          "untrusted": [],
+          "distinctValid": 0
+        }
+      }
+    }
+  ]
+}

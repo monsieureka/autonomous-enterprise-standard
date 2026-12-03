@@ -547,6 +547,165 @@ def fetch_and_verify_revocations(revocations_url=None, require_revocations=True,
     }
 
 
+# ───────────── PROOF-VC v2.1: countersignatures[] + local Trust Policy Store (twin of lib/countersign.js) ─────────────
+COUNTERSIGNATURE_CONTEXT = "proof-vc-v2.1/countersignature"
+TRUST_POLICY_PROTOCOL = "proof-trust-policy/1"
+MAX_COUNTERSIGNATURES = 16
+_KEY_STATUSES = ("active", "retired", "revoked")
+_KEY_ROLES = ("issuer", "countersigner")
+_ISO_UTC = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$")
+
+
+def countersignature_message(digest, primary_kid):
+    return f"{COUNTERSIGNATURE_CONTEXT}\n{digest}\n{primary_kid}".encode("utf-8")
+
+
+def _iso_ms(value):
+    base = value[:-1]
+    frac = ""
+    if "." in base:
+        base, frac = base.split(".", 1)
+    dt = datetime.strptime(base, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    return dt.timestamp() * 1000 + (int((frac + "000")[:3]) if frac else 0)
+
+
+def parse_trust_policy(doc):
+    """Validate a Trust Policy. Returns (True, policy) or (False, reason)."""
+    if not isinstance(doc, dict):
+        return False, "invalid_policy"
+    if doc.get("protocol") != TRUST_POLICY_PROTOCOL:
+        return False, "unsupported_policy_protocol"
+    keys = doc.get("keys")
+    if not isinstance(keys, list) or not keys:
+        return False, "policy_without_keys"
+    seen = set()
+    for k in keys:
+        if not isinstance(k, dict) or not isinstance(k.get("kid"), str) or not k["kid"]:
+            return False, "invalid_policy_key"
+        if k["kid"] in seen:
+            return False, "duplicate_policy_kid"
+        seen.add(k["kid"])
+        x = _b64url_bytes(k.get("x"))
+        if x is None or len(x) != 32:
+            return False, "invalid_policy_key"
+        roles = k.get("roles")
+        if not isinstance(roles, list) or not roles or not all(r in _KEY_ROLES for r in roles):
+            return False, "invalid_policy_roles"
+        if k.get("status") not in _KEY_STATUSES:
+            return False, "invalid_policy_status"
+        for f in ("notBefore", "notAfter"):
+            if f in k and (not isinstance(k[f], str) or not _ISO_UTC.match(k[f])):
+                return False, "invalid_policy_window"
+    req = doc.get("requirements")
+    m = req.get("minCountersignatures") if isinstance(req, dict) else None
+    if not isinstance(m, int) or isinstance(m, bool) or m < 0:
+        return False, "invalid_policy_requirements"
+    for f in ("requiredCountersignerKids", "allowedIssuerKids"):
+        if f in req and (not isinstance(req[f], list) or not all(isinstance(v, str) and v for v in req[f])):
+            return False, "invalid_policy_requirements"
+    return True, doc
+
+
+def _key_active(k, now_ms):
+    if k["status"] != "active":
+        return False
+    if "notBefore" in k and now_ms < _iso_ms(k["notBefore"]):
+        return False
+    if "notAfter" in k and now_ms > _iso_ms(k["notAfter"]):
+        return False
+    return True
+
+
+def _verify_ed25519(x, message, sig_b64, force_pure=False):
+    pub, sig = _b64url_bytes(x), _b64url_bytes(sig_b64)
+    if pub is None or len(pub) != 32 or sig is None or len(sig) != 64:
+        return False
+    if not force_pure:
+        try:
+            from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+            try:
+                Ed25519PublicKey.from_public_bytes(pub).verify(sig, message)
+                return True
+            except Exception:
+                return False
+        except ImportError:
+            pass
+    return ed25519_verify_pure(pub, sig, message)
+
+
+def evaluate_trust_policy(envelope, policy_doc, now=None, force_pure=False):
+    """Offline, fail-closed evaluation of an envelope against a Trust Policy (see serialization-v2.1.md).
+    Returns the verdict dict of lib/countersign.js evaluateTrustPolicy. Never raises."""
+    now_ms = (now or datetime.now(timezone.utc)).timestamp() * 1000
+    cs = {"valid": [], "invalid": [], "untrusted": [], "distinctValid": 0}
+
+    def verdict(**o):
+        base = {"verification": "FAIL", "signature": "INVALID", "issuer": "UNKNOWN", "policy": "NON_COMPLIANT",
+                "reason": "error", "countersignatures": cs}
+        base.update(o)
+        return base
+
+    try:
+        ok, parsed = parse_trust_policy(policy_doc)
+        if not ok:
+            return verdict(reason=parsed)
+        policy = parsed
+        keys = {k["kid"]: k for k in policy["keys"]}
+        sig = envelope.get("signature") if isinstance(envelope, dict) else None
+        if not isinstance(sig, dict) or sig.get("alg") != "Ed25519" or not isinstance(sig.get("kid"), str) \
+                or not sig["kid"] or not isinstance(sig.get("value"), str):
+            return verdict(reason="no_ed25519_attestation")
+        if not isinstance(envelope.get("payload"), dict):
+            return verdict(reason="missing_payload")
+        digest = hashlib.sha256(canonical_json(envelope["payload"]).encode("utf-8")).hexdigest()
+        if digest != envelope.get("digest"):
+            return verdict(reason="digest_mismatch")
+        primary = keys.get(sig["kid"])
+        allowed = policy["requirements"].get("allowedIssuerKids")
+        if not primary or "issuer" not in primary["roles"] or not _key_active(primary, now_ms) \
+                or (allowed is not None and sig["kid"] not in allowed):
+            return verdict(reason="unknown_or_untrusted_issuer")
+        if not _verify_ed25519(primary["x"], f"proof-vc-v2\n{digest}".encode("utf-8"), sig["value"], force_pure):
+            return verdict(reason="invalid_signature", issuer="VERIFIED")
+
+        raw = envelope.get("countersignatures")
+        counted = set()
+        for i, c in enumerate(raw if isinstance(raw, list) else []):
+            kid = c["kid"] if isinstance(c, dict) and isinstance(c.get("kid"), str) else f"#{i}"
+            if i >= MAX_COUNTERSIGNATURES:
+                cs["invalid"].append({"kid": kid, "reason": "over_limit_ignored"})
+            elif not isinstance(c, dict) or c.get("alg") != "Ed25519" or not isinstance(c.get("kid"), str) \
+                    or not c["kid"] or not isinstance(c.get("value"), str):
+                cs["invalid"].append({"kid": kid, "reason": "malformed"})
+            elif c["kid"] == sig["kid"]:
+                cs["invalid"].append({"kid": kid, "reason": "self_countersignature"})
+            elif c["kid"] in counted:
+                cs["invalid"].append({"kid": kid, "reason": "duplicate_kid"})
+            else:
+                k = keys.get(c["kid"])
+                if not k or "countersigner" not in k["roles"] or not _key_active(k, now_ms):
+                    cs["untrusted"].append(kid)
+                elif not _verify_ed25519(k["x"], countersignature_message(digest, sig["kid"]), c["value"], force_pure):
+                    cs["invalid"].append({"kid": kid, "reason": "invalid_signature"})
+                else:
+                    counted.add(c["kid"])
+                    cs["valid"].append(c["kid"])
+        cs["distinctValid"] = len(counted)
+
+        req = policy["requirements"]
+        missing = [k for k in req.get("requiredCountersignerKids", []) if k not in counted]
+        reason = "ok"
+        if len(counted) < req["minCountersignatures"]:
+            reason = "not_enough_countersignatures"
+        elif missing:
+            reason = "required_countersigner_missing"
+        good = reason == "ok"
+        return verdict(verification="PASS" if good else "FAIL", signature="VALID", issuer="VERIFIED",
+                       policy="COMPLIANT" if good else "NON_COMPLIANT", reason=reason)
+    except Exception as e:  # fail closed
+        return verdict(reason=f"error: {e}")
+
+
 def parse_args(argv):
     """Returns (domain_arg, jwks_url_or_None, error_or_None). Unknown flags are errors."""
     jwks_url = os.environ.get("PROOF_JWKS_URL") or None

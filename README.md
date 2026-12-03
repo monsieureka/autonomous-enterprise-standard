@@ -175,6 +175,14 @@ Accept: application/json
 
 ---
 
+### PROOF-VC v2.1 (additive): multi-issuer countersignatures and local Trust Policy
+
+An envelope may carry `countersignatures[]` next to `signature`: independent Ed25519 signatures over the **same** digest, under a different domain-separation context (`proof-vc-v2.1/countersignature`) and bound to the primary `kid`. They sit outside the signed payload, so existing v2 digests and verifiers are unchanged. Which keys count, with which role, and how many are required is decided only by a local, offline **Trust Policy** (`proof-trust-policy/1`); nothing is fetched and no key is read from the envelope.
+
+- Normative text: <https://www.proofxray.com/proof-vc/specification/serialization-v2.1.md>
+- Reference code: `lib/countersign.js` (Node, `evaluateTrustPolicy`) and `bin/proof-verify.py` (`evaluate_trust_policy`), zero dependencies
+- Shared test vectors (18 cases, test-only keys): `test/vectors/countersignatures-v2.1.json`, mirrored at <https://www.proofxray.com/proof-vc/vectors/countersignatures-v2.1.json>; regenerate with `node scripts/build-countersignature-vectors.js`
+
 ## 5. Published Reference Works by Arthur Mellin
 
 The EAI / GEO methodology is grounded in Arthur Mellin's published books (Amazon KDP):
