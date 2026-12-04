@@ -24,7 +24,7 @@ import urllib.request
 DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 
 
-VERSION = "1.1.5"
+VERSION = "1.2.0"
 AUDIT_URL = "https://www.proofxray.com/en#audit-gratuit"
 
 
