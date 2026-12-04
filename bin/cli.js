@@ -11,6 +11,10 @@ const lib = require('../lib/verify');
 const countersign = require('../lib/countersign');
 
 const argv = process.argv.slice(2);
+if (argv[0] === 'init' || argv[0] === '--init') {
+  const { runCli } = require('./proof-init');
+  process.exit(runCli(argv.slice(1)));
+}
 const jwksUrl = lib.resolveJwksUrl(argv);
 const trustPolicyPath = countersign.resolveTrustPolicyPath(argv);
 const flagValueIdx = new Set();
@@ -23,6 +27,7 @@ Author: Arthur Mellin / PROOF X-Ray (https://www.proofxray.com)
 
 \x1b[1mUsage:\x1b[0m
   proof-verify <domain> [--jwks-url <url>] [--trust-policy <policy.json>]
+  proof-verify init --domain <domain> --out <./public> [options]
   node bin/cli.js <domain> [--jwks-url <url>] [--trust-policy <policy.json>]
 
 \x1b[1mOptions:\x1b[0m

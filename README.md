@@ -2,8 +2,9 @@
 
 **The Open Cryptographic Standard for AI Agent Trust, Deterministic GEO, and Sovereign Solo-Scale Operations.**
 
-[![PROOF Verified](https://www.proofxray.com/api/badge?domain=proofxray.com)](https://www.proofxray.com/certifie/proofxray.com)
+[![PROOF X-Ray Verified](https://www.proofxray.com/api/public/v1/badge/verified.svg?domain=proofxray.com)](https://www.proofxray.com/certifie/proofxray.com?ref=badge)
 [![npm version](https://img.shields.io/npm/v/proof-verify)](https://www.npmjs.com/package/proof-verify)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24738830-blue)](https://doi.org/10.5281/zenodo.24738830)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B6FF00.svg)](./LICENSE)
 [![RFC 7517](https://img.shields.io/badge/RFC-7517%20(JWK)-111312)](https://www.rfc-editor.org/rfc/rfc7517)
 
@@ -23,6 +24,24 @@ npx proof-verify proofxray.com
 The command fetches the public certificate, checks its Ed25519 signature against a key pinned in the package, and exits with `0` only if the certificate is valid, unexpired, certified and at or above the minimum score. The score changes with each audit; the result is a dated snapshot.
 
 A domain that has not been audited exits with code `1` and a link to the free audit. Prefer Python with no npm? `git clone` this repo, then `python3 bin/proof-verify.py proofxray.com` (pure-Python RFC 8032 Ed25519 fallback, no dependency).
+
+## Merchant quick start: make any site agent-verifiable in 1 command (`proof-init`)
+
+Zero dependencies, 100 % offline. Generates a local Ed25519 keypair outside your web root (`.proof-keys/`, mode `0600`), `/.well-known/jwks.json`, `/llms.txt` + signed `/.well-known/llms-signature.json`, a Zero-Prose `/.well-known/proof-commerce.json` (`commerce-quote/1`), and DNS-01 ownership instructions:
+
+```bash
+npx proof-verify init --domain example.com --out ./public
+# or directly:
+npx -p proof-verify proof-init --domain example.com --out ./public
+```
+
+Running WordPress or WooCommerce? Drop in the zero-dependency starter plugin in [`integrations/wordpress/proof-xray-agent-ready/`](./integrations/wordpress/proof-xray-agent-ready/).
+
+### Archival Citations (Zenodo DOIs)
+
+- **Standard & Reference Verifier (MIT):** [https://doi.org/10.5281/zenodo.24738830](https://doi.org/10.5281/zenodo.24738830)
+- **PROOF X-Ray Trust Radar Dataset (`N = 500`, CC BY 4.0):** [https://doi.org/10.5281/zenodo.24791298](https://doi.org/10.5281/zenodo.24791298)
+- *(Archived on Zenodo, infrastructure operated by CERN; PROOF X-Ray is independent and implies no endorsement or affiliation by CERN.)*
 
 ## The official book (physical reference)
 
