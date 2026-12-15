@@ -121,7 +121,7 @@ In the framework designed by **Arthur Mellin**, an **Autonomous International En
 
 | Pillar | Live Implementation | Endpoint / Proof |
 | :--- | :--- | :--- |
-| **Platform & Engine** | Deterministic raw-HTML SEO/GEO audit (~10s, zero JS) | [`proofxray.com/en`](https://www.proofxray.com/en) · [`Example Report`](https://www.proofxray.com/en/report) |
+| **Platform & Engine** | Deterministic raw-HTML SEO/GEO audit (about a minute, zero JS) | [`proofxray.com/en`](https://www.proofxray.com/en) · [`Example Report`](https://www.proofxray.com/en/report) |
 | **Public Certificate Page** | Live root-homepage verified certificate (FR & EN) | [`/en/certified/proofxray.com`](https://www.proofxray.com/en/certified/proofxray.com) · [`/certifie/proofxray.com`](https://www.proofxray.com/certifie/proofxray.com) |
 | **PROOF-VC v2 JSON API** | JCS SHA-256 Merkle `claimRoot`, bounded TTL, DOM injection guard & Ed25519 signature | [`/api/public/v1/certificate?domain=proofxray.com`](https://www.proofxray.com/api/public/v1/certificate?domain=proofxray.com) |
 | **Public Ed25519 JWKS** | Asymmetric verification keys (RFC 7517); the CLIs ship the current key pinned | [`/.well-known/jwks.json`](https://www.proofxray.com/.well-known/jwks.json) |
@@ -220,6 +220,8 @@ The EAI / GEO methodology is grounded in Arthur Mellin's published books (Amazon
 - ***Le SEO ne suffit plus*** (2026, French) — ISBN `9798167459038` (Broché) / `9798143487390` (Relié) · [Amazon.fr](https://www.amazon.fr/dp/B0HPHNC533)
 - ***Travailler avec Claude*** (2026, French) — ISBN `9798167459458` (Broché) · [Amazon.fr](https://www.amazon.fr/dp/B0HQ8NQ6VG)
 - ***L'IA au travail*** (2026, French) — ISBN `9798166046079` (Broché) / `9798140904432` (Relié) · [Amazon.fr](https://www.amazon.fr/dp/B0HQJSH4K2)
+- ***The GEO Audit*** (2026, English) — ISBN `9798151565356` (Paperback) / `9798151565745` (Hardcover) · Kindle ASIN `B0HVVXZ38J` · [Amazon.com](https://www.amazon.com/dp/B0HVVXZ38J) · [Book page](https://www.proofxray.com/en/book/geo-audit) · [Open checklist](GEO-AUDIT-CHECKLIST.md)
+- ***L'audit GEO*** (2026, French) — ISBN `9798151569538` (Broché) / `9798151570022` (Relié) · Kindle ASIN `B0HVW21Z8T` · [Amazon.fr](https://www.amazon.fr/dp/B0HVW21Z8T) · [Page du livre](https://www.proofxray.com/livre/audit-geo)
 - Full catalog: [`https://www.proofxray.com/livre`](https://www.proofxray.com/livre)
 
 ---
